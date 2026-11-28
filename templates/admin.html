@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>b1n admin</title>
+<style>
+* {
+  box-sizing: border-box;
+  border-radius: 0;
+}
+
+html,
+body {
+  margin: 0;
+  background: #000;
+  color: #fff;
+}
+
+body {
+  font-family: ui-monospace, "SFMono-Regular", "Menlo", "Consolas", monospace;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+a {
+  color: #fff;
+  text-decoration: none;
+  border-bottom: 1px solid #fff;
+}
+
+main {
+  max-width: 1100px;
+  margin: 32px auto;
+  padding: 16px;
+  border: 1px solid #fff;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 1px solid #fff;
+  margin-bottom: 16px;
+  padding-bottom: 10px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: normal;
+}
+
+h2 {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: normal;
+  border-bottom: 1px solid #fff;
+  padding-bottom: 4px;
+}
+
+section {
+  margin-bottom: 24px;
+}
+
+.flash {
+  border: 1px solid #fff;
+  padding: 8px;
+  margin-bottom: 16px;
+}
+
+.toolbar {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 8px;
+}
+
+.metric {
+  border: 1px solid #222;
+  padding: 8px;
+  min-height: 58px;
+}
+
+.metric strong {
+  display: block;
+  font-weight: normal;
+}
+
+.metric span {
+  display: block;
+  color: #888;
+  font-size: 12px;
+  margin-bottom: 4px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+th,
+td {
+  border-bottom: 1px solid #222;
+  padding: 5px 8px;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+th {
+  background: #111;
+  font-weight: normal;
+}
+
+td.actions {
+  width: 84px;
+}
+
+button {
+  border: 0;
+  border-radius: 0;
+  background: #fff;
+  color: #000;
+  font: inherit;
+  cursor: pointer;
+  padding: 4px 8px;
+}
+
+.muted {
+  color: #888;
+  font-size: 12px;
+  font-weight: normal;
+}
+
+.empty {
+  border: 1px solid #222;
+  padding: 12px;
+  color: #888;
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>b1n admin</h1>
+    <nav><a href="{{.BaseURL}}">public site</a></nav>
+  </header>
+
+  {{if .Flash}}
+  <div class="flash">{{.Flash}}</div>
+  {{end}}
+
+  <section>
+    <h2>storage</h2>
+    <div class="metrics">
+      <div class="metric"><span>total</span><strong>{{.Stats.TotalText}}</strong><span>uploaded + temp</span></div>
+      <div class="metric"><span>max total</span><strong>{{.Stats.MaxTotalText}}</strong><span>{{.Stats.UploadedBytesText}} uploaded</span></div>
+      <div class="metric"><span>remaining</span><strong>{{.Stats.RemainingText}}</strong><span>{{.Stats.FilesystemFreeText}} filesystem</span></div>
+      <div class="metric"><span>files</span><strong>{{.Stats.UploadedFiles}}</strong><span>{{.Stats.TempFiles}} temp, {{.Stats.OtherFiles}} other</span></div>
+      <div class="metric"><span>event log</span><strong>{{.EventLogEvents}}</strong><span>{{.Stats.EventLogBytesText}} stored</span></div>
+      <div class="metric"><span>uploads</span><strong>{{.Stats.ActiveUploads}} active</strong><span>max {{.Stats.MaxUploads}}</span></div>
+      <div class="metric"><span>max file</span><strong>{{.Stats.MaxFileSizeText}}</strong><span>rate {{.Stats.UploadRateText}}</span></div>
+      <div class="metric"><span>temp bytes</span><strong>{{.Stats.TempBytesText}}</strong><span>uploads in progress</span></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>uploaded files <span class="muted">{{len .Files}}</span></h2>
+    {{if .Files}}
+    <table>
+      <thead>
+        <tr>
+          <th>id</th>
+          <th>size</th>
+          <th>modified</th>
+          <th class="actions"></th>
+        </tr>
+      </thead>
+      <tbody>
+        {{range .Files}}
+        <tr>
+          <td><a href="/{{.ID}}">{{.ID}}</a></td>
+          <td>{{.SizeText}}</td>
+          <td>{{.Modified.Format "2006-01-02 15:04:05 UTC"}}</td>
+          <td class="actions">
+            <form method="post" action="/delete" data-confirm="{{.ID}}">
+              <input type="hidden" name="id" value="{{.ID}}">
+              <button type="submit">Delete</button>
+            </form>
+          </td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+    {{else}}
+    <div class="empty">No uploaded files.</div>
+    {{end}}
+  </section>
+
+  <section>
+    <h2>
+      event log
+      <span class="muted">
+        {{if .ShowAll}}all entries{{else}}newest {{len .Events}} of {{.EventLogEvents}}{{end}}
+      </span>
+    </h2>
+    <div class="toolbar">
+      {{if .ShowAll}}
+      <a href="/">show recent</a>
+      {{else}}
+      <a href="/?events=all">show all events</a>
+      {{end}}
+    </div>
+    {{if .Events}}
+    <table>
+      <thead>
+        <tr>
+          <th>time</th>
+          <th>type</th>
+          <th>id</th>
+          <th>size</th>
+          <th>remote</th>
+          <th>forwarded</th>
+          <th>user agent</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{range .Events}}
+        <tr>
+          <td>{{.Time.Format "2006-01-02 15:04:05 UTC"}}</td>
+          <td>{{.Type}}</td>
+          <td>{{.ID}}</td>
+          <td>{{.SizeText}}</td>
+          <td>{{.Remote}}</td>
+          <td>{{.Forwarded}}</td>
+          <td>{{.UserAgent}}</td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+    {{else}}
+    <div class="empty">No event log entries.</div>
+    {{end}}
+  </section>
+</main>
+<script>
+document.querySelectorAll("form[data-confirm]").forEach(function (form) {
+  form.addEventListener("submit", function (event) {
+    var id = form.getAttribute("data-confirm") || "file";
+    if (!confirm("Delete " + id + "?")) {
+      event.preventDefault();
+    }
+  });
+});
+</script>
+</body>
+</html>
